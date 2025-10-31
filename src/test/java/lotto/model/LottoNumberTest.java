@@ -93,4 +93,52 @@ class LottoNumberTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("");
     }
+
+    // randomBonusNumber()
+    @Test
+    @DisplayName("보너스 번호를 뽑는 기능")
+    void 보너스_번호_뽑기() {
+        LottoNumber lottoNumber = new LottoNumber();
+
+        int result = lottoNumber.randomBonusNumber();
+
+        assertThat(result).isBetween(1, 45);
+    }
+
+    @Test
+    @DisplayName("1~45의 범위를 넘어가는 경우")
+    void 범위_이외의_보너스_숫자() {
+        LottoNumber lottoNumber = new LottoNumber();
+
+        int error = 49;
+
+        assertThatThrownBy(() -> lottoNumber.validate(error))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("");
+    }
+
+    @Test
+    @DisplayName("보너스 숫자가 음수인 경우")
+    void 보너스_숫자_음수() {
+        LottoNumber lottoNumber = new LottoNumber();
+
+        int error = -3;
+
+        assertThatThrownBy(() -> lottoNumber.validate(error))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("");
+    }
+
+    @Test
+    @DisplayName("당첨번호와 중복이 되는 번호를 뽑는 경우")
+    void 로또번호_보너스번호_중복() {
+        LottoNumber lottoNumber = new LottoNumber();
+
+        int[] lottoNumbers = {1,2,3,4,5,6};
+        int error = 5;
+
+        assertThatThrownBy(() -> lottoNumber.validate(lottoNumbers, error))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("");
+    }
 }
