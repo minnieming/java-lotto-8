@@ -178,14 +178,14 @@ public class Lotto {
 1번에(로또 하나에) 1~45까지의 숫자 중에서 중복되지 않는 6개의 숫자를 뽑는 기능.
 
 <구현>
-1-45까지의 번호를 준비한다.
--> 그중 Random 함수(?)를 사용해서 무작위로 6개의 번호를 For문으로 돌려서 뽑기 
--> 받은 숫자를 set함수로 중복이 되지 않게 하고, List로 받기 
+- Randoms.pickUniqueNumbersInRange(1, 45, 6)으로 6개를 뽑고(List<Integer>), new Lotto(numbers)로 검증 통과
+- 오름차순 정렬은 LottoNumber.ascNumber(List<Integer>)로 처리 
 return : 당첨된 6개의 번호 List
 
-<예외인 경우> -> 테스트 코드 작성에도 참고하면 좋을 것 같다!
+<예외인 경우> 
 - 중복되는 숫자가 나온다
 - 1~45를 제외한 숫자가 나온다 
+- 로또 숫자 개수가 0<x<6가 아닌 경우
 ```
 
 ```
@@ -199,8 +199,8 @@ return : 당첨된 6개의 번호 List
 
 <구현>
 #1에서 당첨 번호를 받아온다 
--> 1~45번호에서 당첨 번호를 제외한다
--> 나머지 숫자에서 Random으로 번호를 1개 뽑는다
+보너스는 LottoNumber.randomBonusNumber()로 1~45 중 1개 뽑기(int)
+당첨 번호와의 “중복 여부 판단”은 예외가 아니라 CalculateWinning.matchBonusNumber(winning, bonus)로 boolean 리턴하기
 Return : 보너스 번호 1개
 
 <예외 상황>
@@ -219,9 +219,9 @@ Return : 보너스 번호 1개
 - 5등: 3개 번호 일치 / 5,000원
 
 ```
-## enum을 사용해야한다. 혹은 상수를 활용해도 된다
+## enum을 사용하기 
 
--> 이 부분은 고정이 되어 있으므로 Enum이나 상수를 활용하되, 어떤걸 사용하는게 좋을지 공부해서 적용해보자!
+Rank enum을 사용해서(THREE, FOUR, FIVE, FIVE_BONUS, SIX) 등수와 상금을 정의하고, CalculateRate.countPrize(Rank)에서 금액 리턴
 ```
 
 ```
@@ -234,7 +234,7 @@ Return : 보너스 번호 1개
 
 <구현>
 inputstream으로 구입 금액을 입력 받기
--> 타입은 int여야 한다.
+- Input.inputPrice()에서 문자열 입력 → int 변환 → 유효성(양수/1000단위) 검증
 return : (int) 구입 금액
 
 <예외 상황>
@@ -255,11 +255,11 @@ return : (int) 구입 금액
 
 <구현>
 구입 금액 / 1,000원을 해서 값을 구한다
--> 1000원 미만은 0을 반환한다.
+- LottoNumber.buyLottoTicket(price)에서 price / 1000 계산
 return : (int) 구입 할 수 있는 로또 개수를 반환한다
 
 <예외 상황>
-- 구입 금액을 받지 못했을때
+- price <= 0 또는 1000 단위 아닌 경우 
 ```
 
 ```
@@ -272,8 +272,9 @@ return : (int) 구입 할 수 있는 로또 개수를 반환한다
 
 <구현>
 inputstream으로 당첨 번호를 입력받는다
--> 입력받은 당첨 번호를 trim으로 빈칸을 없애준다
--> , 를 기준으로 잘라서 차례대로 리스트에 넣어준다. 
+- Input.inputLottoNumber()에서 "1,2,3,4,5,6" 파싱 
+→ List<Integer> 
+→ Lotto(numbers)로 검증(개수/중복/범위)
 return : (list) 당첨 번호를 반환한다. 
 
 <예외 상황>
@@ -289,7 +290,8 @@ return : (list) 당첨 번호를 반환한다.
 보너스 번호를 입력받는 기능
 
 <구현>
-inputstream으로 보너스 번호를 입력받는다
+- Input.inputBonusNumber(winning)에서 정수 1개 입력
+- winning과 중복이면 예외로 재입력
 return : (int) 보너스 번호
 
 <예외 상황>
@@ -322,28 +324,11 @@ return : (int) 보너스 번호
 6개 일치 (2,000,000,000원) - 0개
 
 <구현>
-01.
-구매번호와 당첨번호를 list에서 순서대로 하나씩 꺼내서 비교한다.
--> 일치하면 count++
-return : (int) 일치된 개수 반환
-
-02. 
-보너스 번호의 값이 일치하는지 비교하기
-return : (boolean) 일치 여부 반환
-
-03. (여기는 누적이 가능해야한다!)
-당첨 내역 계산하기
--> (여러개일 경우를 대비해서) list를 메서드(함수?) 밖에 선언한다 -> 계속 누적될 수 있게
--> (if) 2 < 일치된 개수 < 7 일 경우 
--> (for) [3,4,5,*,6]으로 일치된 개수가 있는 번호에 ++1로 표시, 아닌 곳은 기본 0으로 표시한다.
-->      (if) 일치 여부 반환 == true && list[2] == 1일 경우 list[3] += 1을 넣어준다.
-->       구입한 로또의 수만큼 반복했다면 return 반환하기
-return : (list) 당첨 결과를 반환한다. (일치 개수) 
-
-<예외 상황>
-- 가져온 값들이 올바르지 않을 경우 (값이 없거나, 형식이 틀릴때)
-- 일치된 개수가 음수가 아니고 6보다 작아야 한다.
-- 구입한 로또의 수만큼 반복되지 않았을 경우
+- CalculateWinning.matchLottoNumber(user, winning) → 일치 개수(int)
+- CalculateWinning.matchBonusNumber(user, bonus) → 보너스 일치 여부(boolean)
+- CalculateRate.countRank(match, bonusMatch) → Rank
+- Result.accumulate(Rank)로 등수 누적(티켓 수만큼 반복)
+return : (list → now Result) 당첨 결과는 Result 내부에 누적
 
 -----
 
@@ -359,21 +344,9 @@ return : (list) 당첨 결과를 반환한다. (일치 개수)
 (ex. 100.0%, 51.5%, 1,000,000.0%)
 
 <구현>
-01. 
-사용자가 어떤 등수에 당첨이 되어 있는지 확인하기
--> list에서 값이 1인 곳의 위치 구하기
--> (switch) 일치된 개수에 맞는 등수 구하기 (break나 continue 사용)
-return : (int) 당첨된 등수 반환하기
-
-02. 
-해당 등수에 맞는 당첨 금액 계산하기
--> 해당 등수와 동일한 값의 상수 or enum 값을 가져오기
-return : (int) 당첨 금액 반환하기
-
-03. 
-수익률 계산하기
--> (float) (당첨 금액 % 로또 구입 금액) * 100을 계산하기
-return : (float) 수익률 반환하기 (소수점 첫째자리까지)
+- Result.finalizePrize(CalculateRate::countPrize) → 총 당첨금(long)
+- Result.finalizeRate(CalculateRate::countRate, price) → 수익률(double, 소수점 둘째 자리 반올림은 출력 포맷에서)
+return : (double) 수익률
 
 <예외 상황>
 - 가져온 값이 다를 경우
@@ -388,8 +361,7 @@ return : (float) 수익률 반환하기 (소수점 첫째자리까지)
 (구매한) 로또 번호를 오름차순으로 정렬하는 기능
 
 <구현>
-받아온 list의 값들을 오름차순으로 정렬 (어떤 컬렉션을 써야할지 찾아보기)
--> , 로 형식에 맞춰서 list에 넣기
+- 티켓 생성 시 LottoNumber.ascNumber()로 정렬하여 Lotto 생성
 return : 정렬된 로또 번호 (list)
 
 <예외 상황>
@@ -424,10 +396,7 @@ return : (sout) 로또 구매 개수 & 로또 번호
 당첨 통계(일치 여부, 수익률)를 출력하는 기능
 
 <구현>
-출력 형식에 맞춰서 값을 넣어주기 (줄바꿈)
--> (for) 당첨 내역(list)의 각각의 값이 0이 아닌 경우 -> (sout) 1 반환
--> 마지막에 수익률도 넣어주기
--> outputstream으로 출력하기
+- Output.outputWinningResult(Result, price) : 등수별 개수와 수익률 출력(소수점 둘째 자리 반올림)
 return : (sout) 당첨 내역 & 수익률
 
 <예외 상황>
@@ -446,11 +415,6 @@ return : (sout) 당첨 내역 & 수익률
 에러 형식 맞추는 기능 ([ERROR])
 
 <구현>
-앞에 [ERROR]로 시작하는 에러 메세지들을 상수 형식으로 만든다
-return : (string) 해당 에러에 맞는 형식이 동일한 에러 메세지를 반환
+- Controller에서 입력 단위별 try-catch로 감싸고, IllegalArgumentException 발생 시 Output.printError(e.getMessage()) 후 해당 입력만 재시도
+- 공통 메시지는 ErrorMessages 상수/enum으로 관리 가능
 ```
-
-### 추가적으로 필요한 기능
-
-- 각 기능들이 순서대로 동작 할 수 있게 하는 기능(메서드)
-- 각 기능에 대해 정상 / 예외 상황이 맞는지 테스트하는 기능
