@@ -3,142 +3,179 @@ package lotto.model;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class LottoNumberTest {
 
+    LottoNumber lottoNumber = new LottoNumber();
+
     // randomLottoNumber()
     @Test
-    @DisplayName("무작위로 6개의 로또 번호를 뽑는 기능")
+    @DisplayName("무작위로 6개의 로또 번호를 뽑는 기능: 개수=6, 범위=1~45, 중복X")
     void 무작위_6개_로또번호() {
         LottoNumber lottoNumber = new LottoNumber();
 
-        // given -> 랜덤으로 뽑는거라서 이건 필요하지 않다.
-
-        // when -> 메서드 호출. 반환값이 맞아야 한다.
-        int[] result = lottoNumber.randomLottoNumber(); // 이건, 정상적으로 하는거니까 메서드를 불러서 그 값을 검증하면 된다.
+        // when
+        List<Integer> result = lottoNumber.randomLottoNumber();
 
         // then
-        // 랜덤값을 받아오는거기에 특정한 숫자를 지정 할 수 없다
-        // 그렇다면 그 외의 어떤게 맞아야 정상으로 뜨는지를 확인해봐야한다 (보통 예외 코드와 반대면 되지 않을까 싶다)
-        assertThat(result).hasSize(6).doesNotHaveDuplicates();
-        assertThat(Arrays.stream(result).allMatch(num -> num >= 1 && num <= 45)).isTrue(); // Java Stream API와 AssertJ가 같이 쓰인 경우다.
+        assertThat(result).hasSize(6);
+        assertThat(result).allMatch(num -> num >= 1 && num <= 45);
+
+        Set<Integer> distinct = new HashSet<>(result);
+        assertThat(distinct).hasSize(6); // 중복 없음
     }
-    
+
+    // 숫자 유효성 검증은 Lotto 생성자가 담당한다.
     @Test
-    @DisplayName("중복되는 숫자가 나오는 경우")
-    void 중복_숫자() { // 선재 조건 -> 이렇게 하려면 코드에 01. 랜덤한 수를 뽑는 코드가 (생성자?)가 있어야 한다 / 02. 랜덤하지 않은거에 에러 코드를 던지는 예외처리가 있어야 한다.
-        LottoNumber lottoNumber = new LottoNumber();
-
-        // 예외 처리를 할때는 validate 쪽을 검증하는게 좋다. 그 메서드를 따로 빼고
-        // 매개변수에 맞는 형식의 에러 매개변수 값을 여기에 작성한다
-        // 밑에 예외처리 테스트 하는곳에 에러 매개변수를 넘기고, 그 값이 에러가 잘 나오는지 확인한다.
-
-        int[] error = {1,2,3,3,5,6};
-
-        assertThatThrownBy(() -> lottoNumber.validate(error)) // 메서드명을 생각해두지 않았다...! 나중에 변경되면 바꾸기!
-                .isInstanceOf(IllegalArgumentException.class) // isInstanceOf : (특정한) 타입이 맞는지 확인하는 것
-                .hasMessageContaining(""); // 에러 메세지는 다른 에러여도 나올 수 있으므로 '중복 에러'인지 확인하기 위해서 에러 메세지 확인하기
+    @DisplayName("중복되는 숫자가 포함되면 Lotto 생성자에서 예외")
+    void 중복_숫자() {
+        List<Integer> error = List.of(1, 2, 3, 3, 5, 6);
+        assertThatThrownBy(() -> new Lotto(error))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageStartingWith("[ERROR]")
+                .hasMessageContaining("중복");
     }
 
     @Test
-    @DisplayName("1~45외의 숫자가 나오는 경우")
+    @DisplayName("1~45 외 숫자가 포함되면 Lotto 생성자에서 예외")
     void 범위_이외의_숫자() {
-        LottoNumber lottoNumber = new LottoNumber();
+        List<Integer> error1 = List.of(0, 1, 2, 3, 4, 5);
+        List<Integer> error2 = List.of(1, 2, 3, 4, 5, 46);
 
-        int[] error = {0,1,2,3,4,47};
-
-        assertThatThrownBy(() -> lottoNumber.validate(error))
+        assertThatThrownBy(() -> new Lotto(error1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("");
+                .hasMessageStartingWith("[ERROR]")
+                .hasMessageContaining("1부터 45");
+
+        assertThatThrownBy(() -> new Lotto(error2))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageStartingWith("[ERROR]")
+                .hasMessageContaining("1부터 45");
     }
 
     @Test
-    @DisplayName("로또 번호에 음수가 있는 경우")
+    @DisplayName("로또 번호에 음수가 있으면 Lotto 생성자에서 예외")
     void 로또_번호_음수가_있는_경우() {
-        LottoNumber lottoNumber = new LottoNumber();
-
-        int[] error = {1,2,-3,4,5,6};
-
-        assertThatThrownBy(() -> lottoNumber.validate(error))
+        List<Integer> error = List.of(1, 2, -3, 4, 5, 6);
+        assertThatThrownBy(() -> new Lotto(error))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("");
-    }
-
-
-    // 같은 에러일때 여러 테스트코드를 작성하고 싶을때 -> 각각 하나씩 하는게 아니라 다른 방법들이 몇개 있는데, 지금 이거 하는거만으로도 3시간 가까이 하는중...ㅋ
-    // 다음 주차때 적용해보자아아. 오늘은 그냥 따로 분리해야지!
-    @Test
-    @DisplayName("로또 번호가 6개보다 적은 경우")
-    void 로또_번호_6개보다_적음() {
-        LottoNumber lottoNumber = new LottoNumber();
-
-        int[] error = {1,2,3,4,5};
-
-        assertThatThrownBy(() -> lottoNumber.validate(error))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("");
+                .hasMessageStartingWith("[ERROR]")
+                .hasMessageContaining("1부터 45");
     }
 
     @Test
-    @DisplayName("로또 번호가 6개보다 많은 경우")
-    void 로또_번호_6개보다_많음() {
-        LottoNumber lottoNumber = new LottoNumber();
+    @DisplayName("로또 번호가 6개보다 적거나 많으면 Lotto 생성자에서 예외")
+    void 로또_번호_개수_오류() {
+        List<Integer> tooFew = List.of(1, 2, 3, 4, 5);
+        List<Integer> tooMany = List.of(1, 2, 3, 4, 5, 6, 7);
 
-        int[] error = {1,2,3,4,5,6,7};
-
-        assertThatThrownBy(() -> lottoNumber.validate(error))
+        assertThatThrownBy(() -> new Lotto(tooFew))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("");
+                .hasMessageStartingWith("[ERROR]")
+                .hasMessageContaining("6개");
+
+        assertThatThrownBy(() -> new Lotto(tooMany))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageStartingWith("[ERROR]")
+                .hasMessageContaining("6개");
     }
 
     // randomBonusNumber()
     @Test
-    @DisplayName("보너스 번호를 뽑는 기능")
+    @DisplayName("보너스 번호를 뽑는 기능: 1~45 범위")
     void 보너스_번호_뽑기() {
         LottoNumber lottoNumber = new LottoNumber();
-
         int result = lottoNumber.randomBonusNumber();
-
         assertThat(result).isBetween(1, 45);
     }
 
     @Test
-    @DisplayName("1~45의 범위를 넘어가는 경우")
-    void 범위_이외의_보너스_숫자() {
-        LottoNumber lottoNumber = new LottoNumber();
+    @DisplayName("보너스 번호가 당첨 번호와 일치하는지 여부는 매칭 로직으로 검증(예외는 Input에서 처리)")
+    void 로또번호_보너스번호_중복_행동검증() {
+        CalculateWinning cw = new CalculateWinning();
+        List<Integer> winning = List.of(1, 2, 3, 4, 5, 6);
 
-        int error = 49;
+        int bonusDup = 5;
+        int bonusNotDup = 45;
 
-        assertThatThrownBy(() -> lottoNumber.validate(error))
+        assertThat(cw.matchBonusNumber(winning, bonusDup)).isTrue();
+        assertThat(cw.matchBonusNumber(winning, bonusNotDup)).isFalse();
+    }
+
+    // buyLottoTicket
+    @Test
+    @DisplayName("buyLottoTicket: 1,000원 단위 금액을 장수로 정확히 환산")
+    void buyLottoTicket_정상_계산() {
+        assertThat(lottoNumber.buyLottoTicket(1_000)).isEqualTo(1);
+        assertThat(lottoNumber.buyLottoTicket(8_000)).isEqualTo(8);
+        assertThat(lottoNumber.buyLottoTicket(14_000)).isEqualTo(14);
+    }
+
+    @ParameterizedTest(name = "잘못된 금액: {0}")
+    @ValueSource(ints = {0, -1_000, 999, 1_001, 1_500})
+    @DisplayName("buyLottoTicket: 1,000원 단위/양수 위반 시 예외")
+    void buyLottoTicket_예외(int price) {
+        assertThatThrownBy(() -> lottoNumber.buyLottoTicket(price))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("");
+                .hasMessageStartingWith("[ERROR]");
+    }
+
+    // ascNumber
+    @Test
+    @DisplayName("ascNumber: 오름차순으로 정렬된 새 리스트를 반환")
+    void ascNumber_오름차순() {
+        List<Integer> given = List.of(45, 1, 33, 5, 20, 10);
+        List<Integer> sorted = lottoNumber.ascNumber(given);
+
+        assertThat(sorted).containsExactly(1, 5, 10, 20, 33, 45);
     }
 
     @Test
-    @DisplayName("보너스 숫자가 음수인 경우")
-    void 보너스_숫자_음수() {
-        LottoNumber lottoNumber = new LottoNumber();
+    @DisplayName("ascNumber: 원본 리스트는 변경하지 않음(방어적 복사)")
+    void ascNumber_원본_불변() {
+        List<Integer> original = new ArrayList<>(List.of(7, 3, 12, 1, 9, 5));
+        List<Integer> copy = new ArrayList<>(original);
 
-        int error = -3;
+        List<Integer> sorted = lottoNumber.ascNumber(original);
 
-        assertThatThrownBy(() -> lottoNumber.validate(error))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("");
+        // 원본은 그대로
+        assertThat(original).containsExactlyElementsOf(copy);
+
+        // 반환 리스트는 정렬되어 있고, 원본과 다른 인스턴스
+        assertThat(sorted).containsExactly(1, 3, 5, 7, 9, 12);
+        assertThat(sorted).isNotSameAs(original);
+    }
+
+
+    // randomLottoNumber / andomBonusNumber (샘플링 검증)
+    @Test
+    @DisplayName("randomLottoNumber: 여러 번 샘플링해도 개수=6 / 범위 / 중복 조건 만족")
+    void randomLottoNumber_포맷_여러번() {
+        for (int i = 0; i < 100; i++) {
+            List<Integer> nums = lottoNumber.randomLottoNumber();
+            assertThat(nums).hasSize(6);
+            assertThat(nums).allMatch(n -> n >= 1 && n <= 45);
+
+            Set<Integer> distinct = new HashSet<>(nums);
+            assertThat(distinct).hasSize(6);
+        }
     }
 
     @Test
-    @DisplayName("당첨번호와 중복이 되는 번호를 뽑는 경우")
-    void 로또번호_보너스번호_중복() {
-        LottoNumber lottoNumber = new LottoNumber();
-
-        int[] lottoNumbers = {1,2,3,4,5,6};
-        int error = 5;
-
-        assertThatThrownBy(() -> lottoNumber.validate(lottoNumbers, error))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("");
+    @DisplayName("randomBonusNumber: 여러 번 뽑아도 1~45 범위")
+    void randomBonusNumber_여러번() {
+        for (int i = 0; i < 100; i++) {
+            int b = lottoNumber.randomBonusNumber();
+            assertThat(b).isBetween(1, 45);
+        }
     }
 }
