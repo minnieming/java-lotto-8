@@ -418,3 +418,56 @@ return : (sout) 당첨 내역 & 수익률
 - Controller에서 입력 단위별 try-catch로 감싸고, IllegalArgumentException 발생 시 Output.printError(e.getMessage()) 후 해당 입력만 재시도
 - 공통 메시지는 ErrorMessages 상수/enum으로 관리 가능
 ```
+
+## 프로젝트 구조
+```angular2html
+[controller]
+- LottoController : 입력 예외를 처리하며 전체 흐름을 실행하는 시작하는 곳
+    - runController() : 입력 → 검증 → orchestrator 실행하는 기능
+
+[model]
+- LottoOrchestrator : 전체 게임 흐름 제어 담당하기
+    - runOrchestrator() : 입력 → 로또 생성 → 당첨 비교 → 결과 출력하는 기능
+
+- LottoNumber : 로또 번호 관련 클래스
+    - buyLottoTicket(price) : 구입 금액을 기준으로 로또 개수 계산하는 기능
+    - randomLottoNumber() : 1~45 중 6개 랜덤 번호 생성하는 기능
+    - randomBonusNumber() : 1~45 중 보너스 번호 1개 생성하는 기능
+    - ascNumber(list) : 번호 리스트를 오름차순 정렬하는 기능
+
+- Lotto : 로또 번호 객체(검증 담당)
+    - validate(list) : 번호 개수, 범위, 중복 여부 검증하는 기능
+
+- CalculateWinning : 당첨 여부 계산 로직
+    - matchLottoNumber(user, winning) : 일치한 번호 개수 계산하는 기능
+    - matchBonusNumber(user, bonus) : 보너스 번호 일치 여부 반환하는 기능
+
+- CalculateRate : 등수·상금·수익률 계산 로직
+    - countRank(matchCount, bonusMatch) : 일치 수와 보너스로 등수 판정하는 기능
+    - countPrize(rank) : 등수에 해당하는 상금 반환하는 기능
+    - countRate(totalPrize, price) : 총 상금 대비 수익률 계산하는 기능
+
+- Result : 누적 통계와 결과 관리
+    - accumulate(rank) : 등수별 개수 누적하는 기능
+    - finalizePrize() : 총 상금 합산하는 기능
+    - finalizeRate() : 수익률 계산하는 기능
+
+- Rank : 등수와 상금을 정의한 enum 클래스
+
+- ErrorMessages : 공통 에러 메시지 상수 관리하는 클래스
+
+[view]
+- Input : 사용자 입력 처리
+    - inputPrice() : 구입 금액 입력 및 검증하는 기능
+    - inputLottoNumber() : 당첨 번호 입력 및 검증하는 기능
+    - inputBonusNumber() : 보너스 번호 입력 및 검증하는 기능
+
+- Output : 결과 출력 담당
+    - outputLottoTicket() : 구매 개수 및 로또 번호 출력하는 기능
+    - outputWinningResult() : 당첨 통계와 수익률 출력하는 기능
+
+Lotto : 로또 번호 6개를 담고, 중복·범위·개수 유효성을 검사 -> 정렬된 불변 리스트로 관리
+
+Main : 프로그램 진입점
+    - main() : new LottoController().runController() 실행하기 
+```
